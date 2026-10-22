@@ -30,7 +30,12 @@ export default function OpengraphImage() {
         <div
           style={{
             position: "absolute",
-            inset: 0,
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            width: "100%",
+            height: "100%",
             background:
               "linear-gradient(180deg, rgba(9,13,28,.55) 0%, rgba(9,13,28,.72) 55%, rgba(9,13,28,.9) 100%)",
             display: "flex",

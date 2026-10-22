@@ -34,3 +34,6 @@ next-env.d.ts
 # nao vai para o repositorio - fica so local
 /docs/
 /design/
+
+.vercel
+.env*
