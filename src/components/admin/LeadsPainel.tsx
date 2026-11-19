@@ -278,7 +278,7 @@ function MatriculaCard({
 
   if (editando) {
     return (
-      <div className="card" style={{ padding: 18, borderTop: `4px solid ${tipo.cor}` }}>
+      <div className="admin-card" style={{ padding: 18, borderTop: `4px solid ${tipo.cor}` }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 10 }}>
           <EditField label="Nome" value={rascunho.nome} onChange={(v) => setRascunho({ ...rascunho, nome: v })} />
           <EditField label="E-mail" value={rascunho.email} onChange={(v) => setRascunho({ ...rascunho, email: v })} />
@@ -310,16 +310,16 @@ function MatriculaCard({
   }
 
   return (
-    <div className="card" style={{ padding: 18, borderTop: `4px solid ${tipo.cor}`, opacity: naLixeira ? 0.75 : 1 }}>
+    <div className="admin-card" style={{ padding: 18, borderTop: `4px solid ${tipo.cor}`, opacity: naLixeira ? 0.75 : 1 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: tipo.cor }}>{tipo.label}</span>
-            <span style={{ fontSize: 11.5, color: "var(--ink-soft)" }}>{formatData(m.created_at)}</span>
-            {naLixeira && m.deleted_at && (
-              <span style={{ fontSize: 11, color: "var(--red)" }}>· excluído em {formatData(m.deleted_at)}</span>
-            )}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: tipo.cor, whiteSpace: "nowrap" }}>{tipo.label}</span>
+            <span style={{ fontSize: 11.5, color: "var(--ink-soft)", whiteSpace: "nowrap" }}>{formatData(m.created_at)}</span>
           </div>
+          {naLixeira && m.deleted_at && (
+            <div style={{ fontSize: 11, color: "var(--red)", marginBottom: 4 }}>Excluído em {formatData(m.deleted_at)}</div>
+          )}
           <div style={{ fontWeight: 800, fontSize: 15.5, color: "var(--ink)" }}>{m.nome}</div>
         </div>
         <CardActions
@@ -380,7 +380,7 @@ function ContatoCard({
 
   if (editando) {
     return (
-      <div className="card" style={{ padding: 18, borderTop: "4px solid var(--ink)" }}>
+      <div className="admin-card" style={{ padding: 18, borderTop: "4px solid var(--ink)" }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 10 }}>
           <EditField label="Nome" value={rascunho.nome} onChange={(v) => setRascunho({ ...rascunho, nome: v })} />
           <EditField label="E-mail" value={rascunho.email} onChange={(v) => setRascunho({ ...rascunho, email: v })} />
@@ -405,13 +405,13 @@ function ContatoCard({
   }
 
   return (
-    <div className="card" style={{ padding: 18, borderTop: "4px solid var(--ink)", opacity: naLixeira ? 0.75 : 1 }}>
+    <div className="admin-card" style={{ padding: 18, borderTop: "4px solid var(--ink)", opacity: naLixeira ? 0.75 : 1 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
         <div>
-          <div style={{ fontSize: 11.5, color: "var(--ink-soft)", marginBottom: 4 }}>
-            {formatData(c.created_at)}
-            {naLixeira && c.deleted_at && <span style={{ color: "var(--red)" }}> · excluído em {formatData(c.deleted_at)}</span>}
-          </div>
+          <div style={{ fontSize: 11.5, color: "var(--ink-soft)", marginBottom: 4 }}>{formatData(c.created_at)}</div>
+          {naLixeira && c.deleted_at && (
+            <div style={{ fontSize: 11, color: "var(--red)", marginBottom: 4 }}>Excluído em {formatData(c.deleted_at)}</div>
+          )}
           <div style={{ fontWeight: 800, fontSize: 15.5, color: "var(--ink)" }}>{c.nome}</div>
         </div>
         <CardActions
@@ -458,6 +458,13 @@ export default function LeadsPainel({
   );
 
   const totalNaLixeira = matriculasNaLixeira.length + contatosNaLixeira.length;
+
+  const contagemPorStatus = useMemo(() => {
+    const contagem: Record<string, number> = { novo: 0, em_contato: 0, convertido: 0, descartado: 0 };
+    for (const m of matriculasAtivas) contagem[m.status] = (contagem[m.status] ?? 0) + 1;
+    for (const c of contatosAtivos) contagem[c.status] = (contagem[c.status] ?? 0) + 1;
+    return contagem;
+  }, [matriculasAtivas, contatosAtivos]);
 
   async function atualizarStatusMatricula(id: string, status: string) {
     const anterior = matriculas.find((m) => m.id === id);
@@ -549,6 +556,17 @@ export default function LeadsPainel({
         </p>
       </div>
 
+      {aba === "ativos" && (
+        <div className="admin-stats-row" style={{ marginBottom: 24 }}>
+          {STATUS_OPTIONS.map((s) => (
+            <div key={s.value} className="admin-stat-tile" style={{ ["--stat-cor" as string]: s.cor }}>
+              <div className="admin-stat-valor">{contagemPorStatus[s.value] ?? 0}</div>
+              <div className="admin-stat-label">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div style={{ display: "flex", gap: 8, marginBottom: 28, borderBottom: "1px solid var(--line)" }}>
         <button
           onClick={() => setAba("ativos")}
@@ -588,7 +606,7 @@ export default function LeadsPainel({
       </div>
 
       {aba === "lixeira" && (totalNaLixeira === 0 ? (
-        <div className="card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5, marginBottom: 20 }}>
+        <div className="admin-card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5, marginBottom: 20 }}>
           A lixeira está vazia. Nada foi excluído até agora.
         </div>
       ) : (
@@ -626,11 +644,11 @@ export default function LeadsPainel({
         </div>
 
         {matriculasFiltradas.length === 0 ? (
-          <div className="card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5 }}>
+          <div className="admin-card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5 }}>
             Nenhuma pré-matrícula {filtroTipo !== "todas" ? `de ${TIPO_INFO[filtroTipo].label}` : ""} por aqui ainda.
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="admin-cards-grid">
             {matriculasFiltradas.map((m) => (
               <MatriculaCard
                 key={m.id}
@@ -651,11 +669,11 @@ export default function LeadsPainel({
           Contatos gerais <span style={{ color: "var(--ink-soft)", fontWeight: 600 }}>({contatosVisiveis.length})</span>
         </h2>
         {contatosVisiveis.length === 0 ? (
-          <div className="card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5 }}>
+          <div className="admin-card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5 }}>
             Nenhuma mensagem pelo formulário de contato geral ainda.
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="admin-cards-grid">
             {contatosVisiveis.map((c) => (
               <ContatoCard
                 key={c.id}

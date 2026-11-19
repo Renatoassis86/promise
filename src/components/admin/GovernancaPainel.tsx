@@ -49,7 +49,7 @@ function EventoCard({ evento, novo }: { evento: EventoAuditoria; novo: boolean }
   const info = SEVERITY_INFO[evento.severity] ?? SEVERITY_INFO.info;
   return (
     <div
-      className="card"
+      className="admin-card"
       style={{
         padding: "14px 18px",
         borderLeft: `4px solid ${info.cor}`,
@@ -115,6 +115,8 @@ export default function GovernancaPainel({ eventosIniciais }: { eventosIniciais:
   );
 
   const totalCritico = eventos.filter((e) => e.severity === "critical").length;
+  const totalAtencao = eventos.filter((e) => e.severity === "warning").length;
+  const totalInfo = eventos.filter((e) => e.severity === "info").length;
 
   return (
     <div>
@@ -129,6 +131,25 @@ export default function GovernancaPainel({ eventosIniciais }: { eventosIniciais:
         <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: conectado ? "var(--blue)" : "var(--ink-soft)" }}>
           <span style={{ width: 8, height: 8, borderRadius: "50%", background: conectado ? "var(--blue)" : "var(--ink-soft)", display: "inline-block" }} />
           {conectado ? "Ao vivo" : "Conectando..."}
+        </div>
+      </div>
+
+      <div className="admin-stats-row" style={{ marginBottom: 20 }}>
+        <div className="admin-stat-tile" style={{ ["--stat-cor" as string]: "var(--ink)" }}>
+          <div className="admin-stat-valor">{eventos.length}</div>
+          <div className="admin-stat-label">Eventos registrados</div>
+        </div>
+        <div className="admin-stat-tile" style={{ ["--stat-cor" as string]: "var(--red)" }}>
+          <div className="admin-stat-valor">{totalCritico}</div>
+          <div className="admin-stat-label">Alertas de segurança</div>
+        </div>
+        <div className="admin-stat-tile" style={{ ["--stat-cor" as string]: "var(--orange)" }}>
+          <div className="admin-stat-valor">{totalAtencao}</div>
+          <div className="admin-stat-label">Atenção</div>
+        </div>
+        <div className="admin-stat-tile" style={{ ["--stat-cor" as string]: "var(--blue)" }}>
+          <div className="admin-stat-valor">{totalInfo}</div>
+          <div className="admin-stat-label">Informação</div>
         </div>
       </div>
 
@@ -160,7 +181,7 @@ export default function GovernancaPainel({ eventosIniciais }: { eventosIniciais:
       </div>
 
       {eventosFiltrados.length === 0 ? (
-        <div className="card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5 }}>
+        <div className="admin-card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5 }}>
           Nenhum evento registrado ainda.
         </div>
       ) : (
