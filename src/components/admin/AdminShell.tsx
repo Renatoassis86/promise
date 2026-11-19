@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { isGovernanceEmail } from "@/lib/adminAuth";
 
 const NAV_ITEMS = [
   { href: "/admin/leads", label: "Leads e Contatos" },
@@ -11,6 +12,8 @@ const NAV_ITEMS = [
   { href: "/admin/apresentacao", label: "Apresentação Plano de Negócio" },
   { href: "/admin/financas", label: "Finanças e Crescimento" },
 ];
+
+const GOVERNANCE_ITEM = { href: "/admin/governanca", label: "Governança" };
 
 export default function AdminShell({
   userEmail,
@@ -86,6 +89,40 @@ export default function AdminShell({
               </Link>
             );
           })}
+
+          {isGovernanceEmail(userEmail) && (
+            <>
+              <div
+                className="admin-sidebar-nav-label"
+                style={{ padding: "16px 12px 8px", fontSize: 11, fontWeight: 700, color: "#6B7390", textTransform: "uppercase", letterSpacing: "0.06em" }}
+              >
+                Privado
+              </div>
+              {(() => {
+                const isActive = pathname === GOVERNANCE_ITEM.href || pathname?.startsWith(GOVERNANCE_ITEM.href + "/");
+                return (
+                  <Link
+                    href={GOVERNANCE_ITEM.href}
+                    style={{
+                      width: "100%",
+                      textAlign: "left",
+                      display: "block",
+                      padding: "10px 12px",
+                      borderRadius: 8,
+                      textDecoration: "none",
+                      background: isActive ? "rgba(255,255,255,.08)" : "transparent",
+                      color: isActive ? "#fff" : "#B8BCC8",
+                      fontWeight: isActive ? 700 : 600,
+                      fontSize: 13.5,
+                      marginBottom: 2,
+                    }}
+                  >
+                    {GOVERNANCE_ITEM.label}
+                  </Link>
+                );
+              })()}
+            </>
+          )}
         </nav>
 
         <div className="admin-sidebar-footer" style={{ padding: "16px 20px", borderTop: "1px solid rgba(255,255,255,.1)" }}>

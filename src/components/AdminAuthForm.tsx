@@ -24,12 +24,22 @@ export default function AdminAuthForm() {
     setError(null);
     setLoading(true);
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password: senha });
     setLoading(false);
     if (error) {
       setError(error.message.includes("Invalid login credentials") ? "E-mail ou senha incorretos." : error.message);
+      fetch("/api/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "login_falhou", entityLabel: email, details: { motivo: error.message } }),
+      }).catch(() => {});
       return;
     }
+    fetch("/api/audit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "login", accessToken: data.session?.access_token }),
+    }).catch(() => {});
     router.push("/admin");
     router.refresh();
   }

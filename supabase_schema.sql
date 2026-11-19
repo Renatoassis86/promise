@@ -112,6 +112,61 @@ CREATE POLICY "Admin apaga contatos gerais" ON public.contatos_gerais
   USING ((auth.jwt() ->> 'email') IN ('calebe@promiseenglish.com', 'renato.consultoria@cidadeviva.org'));
 
 -- ==============================================================================
+-- LIXEIRA: exclusao vira soft-delete (deleted_at), nunca apaga de verdade.
+-- A policy de DELETE acima fica so pra limpeza manual via SQL se um dia for
+-- preciso; o painel /admin/leads so faz UPDATE de deleted_at.
+-- ==============================================================================
+ALTER TABLE public.pre_matriculas ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE public.contatos_gerais ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP WITH TIME ZONE;
+
+CREATE INDEX IF NOT EXISTS idx_pre_matriculas_deleted_at ON public.pre_matriculas (deleted_at);
+CREATE INDEX IF NOT EXISTS idx_contatos_gerais_deleted_at ON public.contatos_gerais (deleted_at);
+
+-- ==============================================================================
+-- TABELA: LOG DE AUDITORIA (painel de governanca, so leitura do Renato)
+-- Registra toda acao relevante no admin: login, spam bloqueado, lead criado,
+-- status alterado, lead editado/excluido/restaurado, etc.
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.audit_log (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    actor_email VARCHAR(255),              -- quem fez (null = sistema/anonimo, ex.: spam bloqueado)
+    action VARCHAR(80) NOT NULL,           -- 'login' | 'login_falhou' | 'lead_criado' | 'spam_bloqueado' | 'status_alterado' | 'lead_editado' | 'lead_excluido' | 'lead_restaurado' | ...
+    entity_type VARCHAR(50),               -- 'pre_matricula' | 'contato_geral' | 'auth' | ...
+    entity_id UUID,
+    entity_label VARCHAR(255),             -- texto legivel pro e-mail/painel (ex.: nome do lead)
+    details JSONB,                         -- dados extras (ex.: {"de":"novo","para":"convertido"})
+    severity VARCHAR(20) DEFAULT 'info' NOT NULL  -- 'info' | 'warning' | 'critical'
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON public.audit_log (created_at DESC);
+
+ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
+
+-- So o Renato le o painel de governanca (e-mail hardcoded, igual ao padrao admin acima).
+DROP POLICY IF EXISTS "Renato le o audit log" ON public.audit_log;
+CREATE POLICY "Renato le o audit log" ON public.audit_log
+  FOR SELECT TO authenticated USING ((auth.jwt() ->> 'email') = 'renato.consultoria@cidadeviva.org');
+
+-- Os dois admins podem registrar eventos (o service_role usado pelas rotas de API
+-- publicas, ex. spam bloqueado em formulario anonimo, ja bypassa RLS direto).
+DROP POLICY IF EXISTS "Admin registra eventos no audit log" ON public.audit_log;
+CREATE POLICY "Admin registra eventos no audit log" ON public.audit_log
+  FOR INSERT TO authenticated WITH CHECK ((auth.jwt() ->> 'email') IN ('calebe@promiseenglish.com', 'renato.consultoria@cidadeviva.org'));
+
+-- Habilita Supabase Realtime nessa tabela, pro painel de governanca atualizar
+-- sozinho na tela assim que um evento novo e gravado (sem precisar recarregar).
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'audit_log'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.audit_log;
+  END IF;
+END $$;
+
+-- ==============================================================================
 -- TABELA 3: RESPOSTAS DO PLANO DE NEGOCIO (modulo /admin, questionario por abas)
 -- ==============================================================================
 CREATE TABLE IF NOT EXISTS public.plano_negocio_respostas (

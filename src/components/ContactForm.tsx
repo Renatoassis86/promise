@@ -5,6 +5,8 @@ import { useState } from "react";
 export default function ContactForm() {
   const [status, setStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
   const [form, setForm] = useState({ nome: "", email: "", whatsapp: "", mensagem: "" });
+  const [honeypot, setHoneypot] = useState("");
+  const [startedAt] = useState(() => Date.now());
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -13,7 +15,7 @@ export default function ContactForm() {
       const res = await fetch("/api/contato", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, website: honeypot, tempoPreenchimentoMs: Date.now() - startedAt }),
       });
       const data = await res.json();
       setStatus(data.success ? "ok" : "error");
@@ -33,6 +35,10 @@ export default function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0, pointerEvents: "none" }}>
+        <label htmlFor="website">Deixe este campo em branco</label>
+        <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+      </div>
       <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18 }}>
         <div className="field">
           <label>Nome</label>

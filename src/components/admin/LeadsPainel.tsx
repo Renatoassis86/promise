@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { registrarEvento } from "@/lib/auditLog";
 
 export interface PreMatricula {
   id: string;
   created_at: string;
   status: string;
+  deleted_at: string | null;
   tipo: "schools" | "learners" | "professionals";
   nome: string;
   cargo: string | null;
@@ -25,6 +27,7 @@ export interface ContatoGeral {
   id: string;
   created_at: string;
   status: string;
+  deleted_at: string | null;
   nome: string;
   email: string;
   whatsapp: string;
@@ -71,6 +74,15 @@ function TrashIcon() {
       <path d="M3 6h18" />
       <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6" />
       <path d="M10 11v6M14 11v6" />
+    </svg>
+  );
+}
+
+function RestoreIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
     </svg>
   );
 }
@@ -191,16 +203,63 @@ function EditField({ label, value, onChange, textarea }: { label: string; value:
   );
 }
 
+function CardActions({
+  numero,
+  status,
+  onStatusChange,
+  naLixeira,
+  onEditar,
+  onExcluir,
+  onRestaurar,
+}: {
+  numero: string;
+  status?: string;
+  onStatusChange?: (v: string) => void;
+  naLixeira: boolean;
+  onEditar?: () => void;
+  onExcluir?: () => void;
+  onRestaurar?: () => void;
+}) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      {!naLixeira && status !== undefined && onStatusChange && <StatusSelect value={status} onChange={onStatusChange} />}
+      {numero && (
+        <ActionButton href={`https://wa.me/55${numero}`} title="Falar no WhatsApp" cor="var(--blue)">
+          <WhatsAppIcon />
+        </ActionButton>
+      )}
+      {naLixeira ? (
+        <ActionButton onClick={onRestaurar} title="Restaurar" cor="var(--blue)">
+          <RestoreIcon />
+        </ActionButton>
+      ) : (
+        <>
+          <ActionButton onClick={onEditar} title="Editar" cor="var(--ink-soft)">
+            <EditIcon />
+          </ActionButton>
+          <ActionButton onClick={onExcluir} title="Mover para a lixeira" cor="var(--red)">
+            <TrashIcon />
+          </ActionButton>
+        </>
+      )}
+    </div>
+  );
+}
+
 function MatriculaCard({
   m,
+  naLixeira,
   onStatusChange,
   onSave,
   onDelete,
+  onRestore,
 }: {
   m: PreMatricula;
+  naLixeira: boolean;
   onStatusChange: (id: string, status: string) => void;
   onSave: (id: string, patch: Partial<PreMatricula>) => void;
   onDelete: (id: string) => void;
+  onRestore: (id: string) => void;
 }) {
   const tipo = TIPO_INFO[m.tipo] ?? { label: m.tipo, cor: "var(--ink)" };
   const [editando, setEditando] = useState(false);
@@ -251,29 +310,27 @@ function MatriculaCard({
   }
 
   return (
-    <div className="card" style={{ padding: 18, borderTop: `4px solid ${tipo.cor}` }}>
+    <div className="card" style={{ padding: 18, borderTop: `4px solid ${tipo.cor}`, opacity: naLixeira ? 0.75 : 1 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: tipo.cor }}>{tipo.label}</span>
             <span style={{ fontSize: 11.5, color: "var(--ink-soft)" }}>{formatData(m.created_at)}</span>
+            {naLixeira && m.deleted_at && (
+              <span style={{ fontSize: 11, color: "var(--red)" }}>· excluído em {formatData(m.deleted_at)}</span>
+            )}
           </div>
           <div style={{ fontWeight: 800, fontSize: 15.5, color: "var(--ink)" }}>{m.nome}</div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <StatusSelect value={m.status} onChange={(v) => onStatusChange(m.id, v)} />
-          {numero && (
-            <ActionButton href={`https://wa.me/55${numero}`} title="Falar no WhatsApp" cor="var(--blue)">
-              <WhatsAppIcon />
-            </ActionButton>
-          )}
-          <ActionButton onClick={iniciarEdicao} title="Editar" cor="var(--ink-soft)">
-            <EditIcon />
-          </ActionButton>
-          <ActionButton onClick={() => onDelete(m.id)} title="Excluir" cor="var(--red)">
-            <TrashIcon />
-          </ActionButton>
-        </div>
+        <CardActions
+          numero={numero}
+          status={m.status}
+          onStatusChange={(v) => onStatusChange(m.id, v)}
+          naLixeira={naLixeira}
+          onEditar={iniciarEdicao}
+          onExcluir={() => onDelete(m.id)}
+          onRestaurar={() => onRestore(m.id)}
+        />
       </div>
       <div style={{ marginBottom: 10 }}>
         <ContactLinks email={m.email} whatsapp={m.whatsapp} />
@@ -294,14 +351,18 @@ function MatriculaCard({
 
 function ContatoCard({
   c,
+  naLixeira,
   onStatusChange,
   onSave,
   onDelete,
+  onRestore,
 }: {
   c: ContatoGeral;
+  naLixeira: boolean;
   onStatusChange: (id: string, status: string) => void;
   onSave: (id: string, patch: Partial<ContatoGeral>) => void;
   onDelete: (id: string) => void;
+  onRestore: (id: string) => void;
 }) {
   const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState(c);
@@ -344,26 +405,24 @@ function ContatoCard({
   }
 
   return (
-    <div className="card" style={{ padding: 18, borderTop: "4px solid var(--ink)" }}>
+    <div className="card" style={{ padding: 18, borderTop: "4px solid var(--ink)", opacity: naLixeira ? 0.75 : 1 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
         <div>
-          <div style={{ fontSize: 11.5, color: "var(--ink-soft)", marginBottom: 4 }}>{formatData(c.created_at)}</div>
+          <div style={{ fontSize: 11.5, color: "var(--ink-soft)", marginBottom: 4 }}>
+            {formatData(c.created_at)}
+            {naLixeira && c.deleted_at && <span style={{ color: "var(--red)" }}> · excluído em {formatData(c.deleted_at)}</span>}
+          </div>
           <div style={{ fontWeight: 800, fontSize: 15.5, color: "var(--ink)" }}>{c.nome}</div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <StatusSelect value={c.status} onChange={(v) => onStatusChange(c.id, v)} />
-          {numero && (
-            <ActionButton href={`https://wa.me/55${numero}`} title="Falar no WhatsApp" cor="var(--blue)">
-              <WhatsAppIcon />
-            </ActionButton>
-          )}
-          <ActionButton onClick={iniciarEdicao} title="Editar" cor="var(--ink-soft)">
-            <EditIcon />
-          </ActionButton>
-          <ActionButton onClick={() => onDelete(c.id)} title="Excluir" cor="var(--red)">
-            <TrashIcon />
-          </ActionButton>
-        </div>
+        <CardActions
+          numero={numero}
+          status={c.status}
+          onStatusChange={(v) => onStatusChange(c.id, v)}
+          naLixeira={naLixeira}
+          onEditar={iniciarEdicao}
+          onExcluir={() => onDelete(c.id)}
+          onRestaurar={() => onRestore(c.id)}
+        />
       </div>
       <div style={{ marginBottom: c.mensagem ? 10 : 0 }}>
         <ContactLinks email={c.email} whatsapp={c.whatsapp} />
@@ -383,61 +442,160 @@ export default function LeadsPainel({
   const [matriculas, setMatriculas] = useState(matriculasIniciais);
   const [contatos, setContatos] = useState(contatosIniciais);
   const [filtroTipo, setFiltroTipo] = useState<"todas" | PreMatricula["tipo"]>("todas");
+  const [aba, setAba] = useState<"ativos" | "lixeira">("ativos");
+
+  const matriculasAtivas = useMemo(() => matriculas.filter((m) => !m.deleted_at), [matriculas]);
+  const matriculasNaLixeira = useMemo(() => matriculas.filter((m) => m.deleted_at), [matriculas]);
+  const contatosAtivos = useMemo(() => contatos.filter((c) => !c.deleted_at), [contatos]);
+  const contatosNaLixeira = useMemo(() => contatos.filter((c) => c.deleted_at), [contatos]);
+
+  const matriculasVisiveis = aba === "ativos" ? matriculasAtivas : matriculasNaLixeira;
+  const contatosVisiveis = aba === "ativos" ? contatosAtivos : contatosNaLixeira;
 
   const matriculasFiltradas = useMemo(
-    () => (filtroTipo === "todas" ? matriculas : matriculas.filter((m) => m.tipo === filtroTipo)),
-    [matriculas, filtroTipo]
+    () => (filtroTipo === "todas" ? matriculasVisiveis : matriculasVisiveis.filter((m) => m.tipo === filtroTipo)),
+    [matriculasVisiveis, filtroTipo]
   );
 
+  const totalNaLixeira = matriculasNaLixeira.length + contatosNaLixeira.length;
+
   async function atualizarStatusMatricula(id: string, status: string) {
+    const anterior = matriculas.find((m) => m.id === id);
     setMatriculas((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
     const supabase = createClient();
     await supabase.from("pre_matriculas").update({ status }).eq("id", id);
+    registrarEvento({
+      action: "status_alterado",
+      entityType: "pre_matricula",
+      entityId: id,
+      entityLabel: anterior?.nome,
+      details: { de: anterior?.status, para: status },
+    });
   }
 
   async function atualizarStatusContato(id: string, status: string) {
+    const anterior = contatos.find((c) => c.id === id);
     setContatos((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c)));
     const supabase = createClient();
     await supabase.from("contatos_gerais").update({ status }).eq("id", id);
+    registrarEvento({
+      action: "status_alterado",
+      entityType: "contato_geral",
+      entityId: id,
+      entityLabel: anterior?.nome,
+      details: { de: anterior?.status, para: status },
+    });
   }
 
   async function salvarMatricula(id: string, patch: Partial<PreMatricula>) {
     setMatriculas((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
     const supabase = createClient();
-    const { id: _id, created_at: _created, status: _status, tipo: _tipo, ...campos } = patch;
+    const { id: _id, created_at: _created, status: _status, tipo: _tipo, deleted_at: _deleted, ...campos } = patch;
     await supabase.from("pre_matriculas").update(campos).eq("id", id);
+    registrarEvento({ action: "lead_editado", entityType: "pre_matricula", entityId: id, entityLabel: patch.nome });
   }
 
   async function salvarContato(id: string, patch: Partial<ContatoGeral>) {
     setContatos((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
     const supabase = createClient();
-    const { id: _id, created_at: _created, status: _status, ...campos } = patch;
+    const { id: _id, created_at: _created, status: _status, deleted_at: _deleted, ...campos } = patch;
     await supabase.from("contatos_gerais").update(campos).eq("id", id);
+    registrarEvento({ action: "lead_editado", entityType: "contato_geral", entityId: id, entityLabel: patch.nome });
   }
 
   async function excluirMatricula(id: string) {
-    if (!window.confirm("Excluir esta pré-matrícula? Essa ação não pode ser desfeita.")) return;
-    setMatriculas((prev) => prev.filter((m) => m.id !== id));
+    const alvo = matriculas.find((m) => m.id === id);
+    if (!window.confirm("Mover esta pré-matrícula para a lixeira? Você pode restaurá-la depois, a qualquer momento.")) return;
+    const agora = new Date().toISOString();
+    setMatriculas((prev) => prev.map((m) => (m.id === id ? { ...m, deleted_at: agora } : m)));
     const supabase = createClient();
-    await supabase.from("pre_matriculas").delete().eq("id", id);
+    await supabase.from("pre_matriculas").update({ deleted_at: agora }).eq("id", id);
+    registrarEvento({ action: "lead_excluido", entityType: "pre_matricula", entityId: id, entityLabel: alvo?.nome, severity: "warning" });
   }
 
   async function excluirContato(id: string) {
-    if (!window.confirm("Excluir este contato? Essa ação não pode ser desfeita.")) return;
-    setContatos((prev) => prev.filter((c) => c.id !== id));
+    const alvo = contatos.find((c) => c.id === id);
+    if (!window.confirm("Mover este contato para a lixeira? Você pode restaurá-lo depois, a qualquer momento.")) return;
+    const agora = new Date().toISOString();
+    setContatos((prev) => prev.map((c) => (c.id === id ? { ...c, deleted_at: agora } : c)));
     const supabase = createClient();
-    await supabase.from("contatos_gerais").delete().eq("id", id);
+    await supabase.from("contatos_gerais").update({ deleted_at: agora }).eq("id", id);
+    registrarEvento({ action: "lead_excluido", entityType: "contato_geral", entityId: id, entityLabel: alvo?.nome, severity: "warning" });
+  }
+
+  async function restaurarMatricula(id: string) {
+    const alvo = matriculas.find((m) => m.id === id);
+    setMatriculas((prev) => prev.map((m) => (m.id === id ? { ...m, deleted_at: null } : m)));
+    const supabase = createClient();
+    await supabase.from("pre_matriculas").update({ deleted_at: null }).eq("id", id);
+    registrarEvento({ action: "lead_restaurado", entityType: "pre_matricula", entityId: id, entityLabel: alvo?.nome });
+  }
+
+  async function restaurarContato(id: string) {
+    const alvo = contatos.find((c) => c.id === id);
+    setContatos((prev) => prev.map((c) => (c.id === id ? { ...c, deleted_at: null } : c)));
+    const supabase = createClient();
+    await supabase.from("contatos_gerais").update({ deleted_at: null }).eq("id", id);
+    registrarEvento({ action: "lead_restaurado", entityType: "contato_geral", entityId: id, entityLabel: alvo?.nome });
   }
 
   return (
     <div>
-      <div style={{ marginBottom: 28 }}>
+      <div style={{ marginBottom: 20 }}>
         <h1 style={{ fontSize: 20, fontWeight: 800, color: "var(--ink)", margin: "0 0 6px" }}>Leads e Contatos</h1>
         <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink-soft)", maxWidth: 640 }}>
           Pré-matrículas e mensagens de contato enviadas pelos formulários do site, em ordem do mais recente para o mais antigo. Mude o status
           conforme for entrando em contato.
         </p>
       </div>
+
+      <div style={{ display: "flex", gap: 8, marginBottom: 28, borderBottom: "1px solid var(--line)" }}>
+        <button
+          onClick={() => setAba("ativos")}
+          style={{
+            padding: "10px 4px",
+            marginBottom: -1,
+            border: "none",
+            borderBottom: aba === "ativos" ? "2px solid var(--blue)" : "2px solid transparent",
+            background: "transparent",
+            color: aba === "ativos" ? "var(--blue)" : "var(--ink-soft)",
+            fontWeight: 700,
+            fontSize: 13.5,
+            cursor: "pointer",
+          }}
+        >
+          Ativos
+        </button>
+        <button
+          onClick={() => setAba("lixeira")}
+          style={{
+            padding: "10px 4px",
+            marginBottom: -1,
+            border: "none",
+            borderBottom: aba === "lixeira" ? "2px solid var(--blue)" : "2px solid transparent",
+            background: "transparent",
+            color: aba === "lixeira" ? "var(--blue)" : "var(--ink-soft)",
+            fontWeight: 700,
+            fontSize: 13.5,
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <TrashIcon /> Lixeira {totalNaLixeira > 0 && `(${totalNaLixeira})`}
+        </button>
+      </div>
+
+      {aba === "lixeira" && (totalNaLixeira === 0 ? (
+        <div className="card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5, marginBottom: 20 }}>
+          A lixeira está vazia. Nada foi excluído até agora.
+        </div>
+      ) : (
+        <div style={{ marginBottom: 20, fontSize: 12.5, color: "var(--ink-soft)", background: "var(--tint)", borderRadius: 10, padding: "10px 14px" }}>
+          Itens aqui não aparecem na lista principal, mas nada foi apagado de verdade — clique em restaurar a qualquer momento.
+        </div>
+      ))}
 
       <section style={{ marginBottom: 40 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
@@ -474,7 +632,15 @@ export default function LeadsPainel({
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {matriculasFiltradas.map((m) => (
-              <MatriculaCard key={m.id} m={m} onStatusChange={atualizarStatusMatricula} onSave={salvarMatricula} onDelete={excluirMatricula} />
+              <MatriculaCard
+                key={m.id}
+                m={m}
+                naLixeira={aba === "lixeira"}
+                onStatusChange={atualizarStatusMatricula}
+                onSave={salvarMatricula}
+                onDelete={excluirMatricula}
+                onRestore={restaurarMatricula}
+              />
             ))}
           </div>
         )}
@@ -482,16 +648,24 @@ export default function LeadsPainel({
 
       <section>
         <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--ink)", margin: "0 0 16px" }}>
-          Contatos gerais <span style={{ color: "var(--ink-soft)", fontWeight: 600 }}>({contatos.length})</span>
+          Contatos gerais <span style={{ color: "var(--ink-soft)", fontWeight: 600 }}>({contatosVisiveis.length})</span>
         </h2>
-        {contatos.length === 0 ? (
+        {contatosVisiveis.length === 0 ? (
           <div className="card" style={{ padding: 24, textAlign: "center", color: "var(--ink-soft)", fontSize: 13.5 }}>
             Nenhuma mensagem pelo formulário de contato geral ainda.
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {contatos.map((c) => (
-              <ContatoCard key={c.id} c={c} onStatusChange={atualizarStatusContato} onSave={salvarContato} onDelete={excluirContato} />
+            {contatosVisiveis.map((c) => (
+              <ContatoCard
+                key={c.id}
+                c={c}
+                naLixeira={aba === "lixeira"}
+                onStatusChange={atualizarStatusContato}
+                onSave={salvarContato}
+                onDelete={excluirContato}
+                onRestore={restaurarContato}
+              />
             ))}
           </div>
         )}

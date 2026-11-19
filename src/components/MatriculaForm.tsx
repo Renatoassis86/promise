@@ -81,6 +81,8 @@ const TITLES: Record<Tipo, { eyebrow: string; heading: string; sub: string; cta:
 export default function MatriculaForm({ tipo }: { tipo: Tipo }) {
   const [status, setStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
   const [values, setValues] = useState<Record<string, string>>({});
+  const [honeypot, setHoneypot] = useState("");
+  const [startedAt] = useState(() => Date.now());
   const config = FIELDS[tipo];
   const titles = TITLES[tipo];
 
@@ -91,7 +93,7 @@ export default function MatriculaForm({ tipo }: { tipo: Tipo }) {
       const res = await fetch("/api/matricula", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tipo, ...values }),
+        body: JSON.stringify({ tipo, ...values, website: honeypot, tempoPreenchimentoMs: Date.now() - startedAt }),
       });
       const data = await res.json();
       setStatus(data.success ? "ok" : "error");
@@ -118,6 +120,11 @@ export default function MatriculaForm({ tipo }: { tipo: Tipo }) {
       <p style={{ margin: "0 0 28px", fontSize: 14.5, color: "var(--ink-soft)" }}>{titles.sub}</p>
 
       <form onSubmit={handleSubmit}>
+        {/* Honeypot anti-spam: invisivel pra gente de verdade, bots preenchem. */}
+        <div aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0, pointerEvents: "none" }}>
+          <label htmlFor="website">Deixe este campo em branco</label>
+          <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+        </div>
         <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18 }}>
           {config.map((f) => (
             <div key={f.key} className="field" style={f.full ? { gridColumn: "1 / -1" } : {}}>
