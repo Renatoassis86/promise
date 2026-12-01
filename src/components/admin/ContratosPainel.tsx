@@ -22,6 +22,7 @@ export interface ContratoAHS {
   responsavel_whatsapp: string;
   responsavel_email: string;
 
+  grau_parentesco_responsavel: string | null;
   declara_poder_familiar: boolean;
   segundo_responsavel_nome: string | null;
   segundo_responsavel_cpf: string | null;
@@ -31,6 +32,13 @@ export interface ContratoAHS {
   segundo_responsavel_profissao: string | null;
   segundo_responsavel_whatsapp: string | null;
   segundo_responsavel_email: string | null;
+
+  responsavel_financeiro_diferente: boolean;
+  responsavel_financeiro_nome: string | null;
+  responsavel_financeiro_cpf: string | null;
+  responsavel_financeiro_rg: string | null;
+  responsavel_financeiro_whatsapp: string | null;
+  responsavel_financeiro_email: string | null;
 
   estudante_nome: string;
   estudante_nascimento: string | null;
@@ -43,10 +51,17 @@ export interface ContratoAHS {
 
   matriculado_escola_regular: boolean | null;
   nome_escola_regular: string | null;
+  serie_atual: string | null;
+  ultimo_ano_serie_concluido: string | null;
 
   possui_creditos_equivalentes: boolean;
+  possui_historico_academico: string | null;
+  origem_historico_academico: string | null;
   detalhamento_creditos: string | null;
 
+  modalidade_programa: string | null;
+  grade_ingresso_pretendido: string | null;
+  ano_letivo_ingresso: string | null;
   nivel_ingles: string | null;
   interesse_english_support: boolean;
   data_inicio_pretendida: string | null;
@@ -74,6 +89,27 @@ const STATUS_OPTIONS: { value: string; label: string; cor: string }[] = [
 function statusInfo(value: string) {
   return STATUS_OPTIONS.find((s) => s.value === value) ?? STATUS_OPTIONS[0];
 }
+
+const GRAU_PARENTESCO_LABEL: Record<string, string> = {
+  pai: "Pai",
+  mae: "Mãe",
+  tutor: "Tutor(a) legal",
+  avo: "Avô/Avó",
+  outro: "Outro",
+};
+
+const ORIGEM_HISTORICO_LABEL: Record<string, string> = {
+  escola_regular_br: "Escola regular brasileira",
+  escola_americana_internacional: "Escola americana ou internacional",
+  homeschooling: "Homeschooling",
+  outra: "Outra instituição",
+};
+
+const MODALIDADE_LABEL: Record<string, string> = {
+  elementary: "American Elementary School (Grades 1–5)",
+  middle: "American Middle School (Grades 6–8)",
+  high: "American High School (Grades 9–12)",
+};
 
 function formatData(iso: string | null): string {
   if (!iso) return "—";
@@ -207,6 +243,7 @@ function ContratoCard({
         <div style={{ marginTop: 18, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
           <GrupoDetalhe titulo="Responsável legal">
             <Campo label="CPF" valor={r.responsavel_cpf} />
+            <Campo label="Grau de parentesco" valor={GRAU_PARENTESCO_LABEL[r.grau_parentesco_responsavel ?? ""] ?? r.grau_parentesco_responsavel} />
             <Campo label="RG" valor={r.responsavel_rg} />
             <Campo label="Nacionalidade" valor={r.responsavel_nacionalidade} />
             <Campo label="Estado civil" valor={r.responsavel_estado_civil} />
@@ -227,6 +264,16 @@ function ContratoCard({
             <Campo label="Segundo responsável — e-mail" valor={r.segundo_responsavel_email} />
           </GrupoDetalhe>
 
+          {r.responsavel_financeiro_diferente && (
+            <GrupoDetalhe titulo="Responsável financeiro">
+              <Campo label="Nome" valor={r.responsavel_financeiro_nome} />
+              <Campo label="CPF" valor={r.responsavel_financeiro_cpf} />
+              <Campo label="RG" valor={r.responsavel_financeiro_rg} />
+              <Campo label="WhatsApp" valor={r.responsavel_financeiro_whatsapp} />
+              <Campo label="E-mail" valor={r.responsavel_financeiro_email} />
+            </GrupoDetalhe>
+          )}
+
           <GrupoDetalhe titulo="Estudante">
             <Campo label="Data de nascimento" valor={formatData(r.estudante_nascimento)} />
             <Campo label="CPF" valor={r.estudante_cpf} />
@@ -235,19 +282,27 @@ function ContratoCard({
             <Campo label="E-mail" valor={r.estudante_email} />
             <Campo label="Endereço" valor={r.estudante_endereco} />
             <Campo label="CEP" valor={r.estudante_cep} />
-            <Campo label="Matriculado em escola regular" valor={r.matriculado_escola_regular === null ? "—" : r.matriculado_escola_regular ? "Sim" : "Não"} />
-            <Campo label="Nome da escola" valor={r.nome_escola_regular} />
           </GrupoDetalhe>
 
-          <GrupoDetalhe titulo="Histórico / convalidação">
-            <Campo label="Possui créditos equivalentes" valor={r.possui_creditos_equivalentes ? "Sim" : "Não"} />
+          <GrupoDetalhe titulo="Histórico escolar">
+            <Campo label="Matriculado em escola regular" valor={r.matriculado_escola_regular === null ? "—" : r.matriculado_escola_regular ? "Sim" : "Não"} />
+            <Campo label="Instituição atual" valor={r.nome_escola_regular} />
+            <Campo label="Série atual" valor={r.serie_atual} />
+            <Campo label="Último ano/série concluído" valor={r.ultimo_ano_serie_concluido} />
+            <Campo
+              label="Possui histórico acadêmico a analisar"
+              valor={r.possui_historico_academico === "sim" ? "Sim" : r.possui_historico_academico === "nao" ? "Não" : r.possui_historico_academico === "nao_sei" ? "Não sei informar" : null}
+            />
+            <Campo label="Origem do histórico" valor={ORIGEM_HISTORICO_LABEL[r.origem_historico_academico ?? ""] ?? r.origem_historico_academico} />
             <Campo label="Detalhamento" valor={r.detalhamento_creditos} />
           </GrupoDetalhe>
 
           <GrupoDetalhe titulo="Programa">
+            <Campo label="Modalidade" valor={MODALIDADE_LABEL[r.modalidade_programa ?? ""] ?? r.modalidade_programa} />
+            <Campo label="Grade de ingresso pretendido" valor={r.grade_ingresso_pretendido} />
+            <Campo label="Ano letivo de ingresso" valor={r.ano_letivo_ingresso} />
             <Campo label="Nível de inglês" valor={r.nivel_ingles} />
             <Campo label="Interesse no English Support" valor={r.interesse_english_support ? "Sim" : "Não"} />
-            <Campo label="Início pretendido" valor={formatData(r.data_inicio_pretendida)} />
             <Campo
               label="Forma de pagamento"
               valor={

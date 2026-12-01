@@ -68,6 +68,7 @@ export async function POST(req: Request) {
       responsavel_whatsapp: responsavelWhatsapp,
       responsavel_email: responsavelEmail,
 
+      grau_parentesco_responsavel: textoOuNull(body.grauParentesco),
       declara_poder_familiar: bool(body.declaraPoderFamiliar),
       segundo_responsavel_nome: textoOuNull(body.segundoResponsavelNome),
       segundo_responsavel_cpf: textoOuNull(body.segundoResponsavelCpf),
@@ -77,6 +78,13 @@ export async function POST(req: Request) {
       segundo_responsavel_profissao: textoOuNull(body.segundoResponsavelProfissao),
       segundo_responsavel_whatsapp: textoOuNull(body.segundoResponsavelWhatsapp),
       segundo_responsavel_email: textoOuNull(body.segundoResponsavelEmail),
+
+      responsavel_financeiro_diferente: bool(body.responsavelFinanceiroDiferente),
+      responsavel_financeiro_nome: textoOuNull(body.responsavelFinanceiroNome),
+      responsavel_financeiro_cpf: textoOuNull(body.responsavelFinanceiroCpf),
+      responsavel_financeiro_rg: textoOuNull(body.responsavelFinanceiroRg),
+      responsavel_financeiro_whatsapp: textoOuNull(body.responsavelFinanceiroWhatsapp),
+      responsavel_financeiro_email: textoOuNull(body.responsavelFinanceiroEmail),
 
       estudante_nome: estudanteNome,
       estudante_nascimento: dataOuNull(body.estudanteNascimento),
@@ -89,13 +97,18 @@ export async function POST(req: Request) {
 
       matriculado_escola_regular: body.matriculadoEscolaRegular === "" ? null : bool(body.matriculadoEscolaRegular),
       nome_escola_regular: textoOuNull(body.nomeEscolaRegular),
+      serie_atual: textoOuNull(body.serieAtual),
+      ultimo_ano_serie_concluido: textoOuNull(body.ultimoAnoSerieConcluido),
 
-      possui_creditos_equivalentes: bool(body.possuiCreditosEquivalentes),
+      possui_historico_academico: textoOuNull(body.possuiHistoricoAcademico),
+      origem_historico_academico: textoOuNull(body.origemHistoricoAcademico),
       detalhamento_creditos: textoOuNull(body.detalhamentoCreditos),
 
+      modalidade_programa: textoOuNull(body.modalidadePrograma),
+      grade_ingresso_pretendido: textoOuNull(body.gradeIngressoPretendido),
+      ano_letivo_ingresso: textoOuNull(body.anoLetivoIngresso),
       nivel_ingles: textoOuNull(body.nivelIngles),
       interesse_english_support: bool(body.interesseEnglishSupport),
-      data_inicio_pretendida: dataOuNull(body.dataInicioPretendida),
       forma_pagamento: textoOuNull(body.formaPagamento),
       parcelas: body.parcelas ? Number(body.parcelas) : null,
 

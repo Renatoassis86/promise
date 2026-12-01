@@ -193,6 +193,7 @@ CREATE TABLE IF NOT EXISTS public.contrato_american_school (
     responsavel_email VARCHAR(255) NOT NULL,
 
     -- Capacidade / segundo responsavel (Cláusula 9 do diagnostico)
+    grau_parentesco_responsavel VARCHAR(50), -- pai | mae | tutor | avo | outro
     declara_poder_familiar BOOLEAN DEFAULT FALSE NOT NULL,
     segundo_responsavel_nome VARCHAR(255),
     segundo_responsavel_cpf VARCHAR(20),
@@ -202,6 +203,14 @@ CREATE TABLE IF NOT EXISTS public.contrato_american_school (
     segundo_responsavel_profissao VARCHAR(150),
     segundo_responsavel_whatsapp VARCHAR(30),
     segundo_responsavel_email VARCHAR(255),
+
+    -- Responsavel financeiro, se diferente do responsavel legal (pedido Calebe)
+    responsavel_financeiro_diferente BOOLEAN DEFAULT FALSE NOT NULL,
+    responsavel_financeiro_nome VARCHAR(255),
+    responsavel_financeiro_cpf VARCHAR(20),
+    responsavel_financeiro_rg VARCHAR(30),
+    responsavel_financeiro_whatsapp VARCHAR(30),
+    responsavel_financeiro_email VARCHAR(255),
 
     -- Estudante
     estudante_nome VARCHAR(255) NOT NULL,
@@ -216,16 +225,23 @@ CREATE TABLE IF NOT EXISTS public.contrato_american_school (
     -- Escola regular atual (alerta ECA/LDB, Cláusula 18 do diagnostico)
     matriculado_escola_regular BOOLEAN,
     nome_escola_regular VARCHAR(255),
+    serie_atual VARCHAR(50),
+    ultimo_ano_serie_concluido VARCHAR(50),
 
     -- Trilha do programa / convalidacao (Cláusula 1 e 11 do diagnostico)
-    possui_creditos_equivalentes BOOLEAN DEFAULT FALSE NOT NULL,
+    possui_creditos_equivalentes BOOLEAN DEFAULT FALSE NOT NULL, -- legado, nao preenchido pelo form atual
+    possui_historico_academico VARCHAR(10), -- sim | nao | nao_sei
+    origem_historico_academico VARCHAR(50), -- escola_regular_br | escola_americana_internacional | homeschooling | outra
     detalhamento_creditos TEXT,
 
-    -- Programa
+    -- Programa (American School cobre Elementary/Middle/High, nao so High School)
+    modalidade_programa VARCHAR(20), -- elementary | middle | high
+    grade_ingresso_pretendido VARCHAR(20),
+    ano_letivo_ingresso VARCHAR(10),
     nivel_ingles VARCHAR(150),
     interesse_english_support BOOLEAN DEFAULT FALSE NOT NULL,
-    data_inicio_pretendida DATE,
-    forma_pagamento VARCHAR(30), -- a_vista | parcelado
+    data_inicio_pretendida DATE, -- legado, nao preenchido pelo form atual (substituido por ano_letivo_ingresso)
+    forma_pagamento VARCHAR(30), -- boleto | cartao_credito | pix
     parcelas SMALLINT,
 
     -- Declaracoes e consentimentos
@@ -270,6 +286,24 @@ ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_res
 ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_profissao VARCHAR(150);
 ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_whatsapp VARCHAR(30);
 ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_email VARCHAR(255);
+
+-- Migracao: grau de parentesco, responsavel financeiro, historico escolar
+-- estruturado e modalidade do programa (Elementary/Middle/High), a pedido do
+-- Calebe. Idempotente -- roda sem erro mesmo se a tabela ja existir com essas colunas.
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS grau_parentesco_responsavel VARCHAR(50);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS responsavel_financeiro_diferente BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS responsavel_financeiro_nome VARCHAR(255);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS responsavel_financeiro_cpf VARCHAR(20);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS responsavel_financeiro_rg VARCHAR(30);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS responsavel_financeiro_whatsapp VARCHAR(30);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS responsavel_financeiro_email VARCHAR(255);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS serie_atual VARCHAR(50);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS ultimo_ano_serie_concluido VARCHAR(50);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS possui_historico_academico VARCHAR(10);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS origem_historico_academico VARCHAR(50);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS modalidade_programa VARCHAR(20);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS grade_ingresso_pretendido VARCHAR(20);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS ano_letivo_ingresso VARCHAR(10);
 
 -- ==============================================================================
 -- TABELA 3: RESPOSTAS DO PLANO DE NEGOCIO (modulo /admin, questionario por abas)

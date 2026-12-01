@@ -3,28 +3,43 @@
 import { useState } from "react";
 
 const CIENCIA_ITENS = [
-  "Entendo que o programa dura 4 (quatro) anos acadêmicos e que não é permitida a conclusão antecipada, mesmo completando os créditos mínimos antes.",
+  "Declaro estar ciente de que a duração do programa será determinada de acordo com a série de ingresso, o aproveitamento de estudos e créditos anteriores e os requisitos acadêmicos estabelecidos pela instituição parceira. A conclusão do programa estará condicionada ao cumprimento integral dos requisitos aplicáveis.",
   "Entendo que a média mínima para aprovação em cada disciplina é de 70%.",
-  "Entendo que o ingresso exige nível mínimo de inglês B1 (CEFR) para o American High School, comprovado por avaliação.",
+  "Declaro estar ciente de que os requisitos de proficiência em língua inglesa variam de acordo com o programa contratado e a etapa acadêmica do estudante, podendo ser necessárias avaliações de nivelamento e recomendações complementares para o desenvolvimento linguístico.",
   "Entendo que a participação no programa não garante admissão em universidades, bolsas ou reconhecimento automático do diploma no Brasil.",
   "Entendo que não é permitido o uso de Inteligência Artificial para produzir atividades acadêmicas que devam representar minha própria autoria (ou a do estudante).",
   "Entendo que o programa, por si só, não substitui a obrigação legal de manter o estudante matriculado em escola regular no Brasil durante a idade escolar obrigatória, quando aplicável.",
 ];
 
+const GRADES_POR_MODALIDADE: Record<string, string[]> = {
+  elementary: ["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5"],
+  middle: ["Grade 6", "Grade 7", "Grade 8"],
+  high: ["Grade 9", "Grade 10", "Grade 11", "Grade 12"],
+};
+
+const ANO_ATUAL = new Date().getFullYear();
+const ANOS_LETIVOS = [ANO_ATUAL, ANO_ATUAL + 1, ANO_ATUAL + 2, ANO_ATUAL + 3];
+
 interface FormState {
   responsavelNome: string; responsavelCpf: string; responsavelRg: string; responsavelNacionalidade: string;
   responsavelEstadoCivil: string; responsavelProfissao: string; responsavelEndereco: string; responsavelCidadeUf: string;
   responsavelCep: string; responsavelWhatsapp: string; responsavelEmail: string;
+  grauParentesco: string;
   declaraPoderFamiliar: boolean;
   possuiSegundoResponsavel: boolean;
   segundoResponsavelNome: string; segundoResponsavelCpf: string; segundoResponsavelRg: string;
   segundoResponsavelNacionalidade: string; segundoResponsavelEstadoCivil: string; segundoResponsavelProfissao: string;
   segundoResponsavelWhatsapp: string; segundoResponsavelEmail: string;
+  responsavelFinanceiroDiferente: boolean;
+  responsavelFinanceiroNome: string; responsavelFinanceiroCpf: string; responsavelFinanceiroRg: string;
+  responsavelFinanceiroWhatsapp: string; responsavelFinanceiroEmail: string;
   estudanteNome: string; estudanteNascimento: string; estudanteCpf: string; estudanteDocumento: string;
   estudanteNacionalidade: string; estudanteEndereco: string; estudanteCep: string; estudanteEmail: string;
-  matriculadoEscolaRegular: string; nomeEscolaRegular: string;
-  possuiCreditosEquivalentes: boolean; detalhamentoCreditos: string;
-  nivelIngles: string; interesseEnglishSupport: boolean; dataInicioPretendida: string;
+  matriculadoEscolaRegular: string; nomeEscolaRegular: string; serieAtual: string;
+  ultimoAnoSerieConcluido: string;
+  possuiHistoricoAcademico: string; origemHistoricoAcademico: string; detalhamentoCreditos: string;
+  modalidadePrograma: string; gradeIngressoPretendido: string; anoLetivoIngresso: string;
+  nivelIngles: string; interesseEnglishSupport: boolean;
   formaPagamento: string; parcelas: string;
   declaraVeracidade: boolean; autorizaTratamentoDados: boolean; autorizaTransferenciaInternacional: boolean;
   testemunha1Nome: string; testemunha1Cpf: string; testemunha2Nome: string; testemunha2Cpf: string;
@@ -34,16 +49,22 @@ const INICIAL: FormState = {
   responsavelNome: "", responsavelCpf: "", responsavelRg: "", responsavelNacionalidade: "",
   responsavelEstadoCivil: "", responsavelProfissao: "", responsavelEndereco: "", responsavelCidadeUf: "",
   responsavelCep: "", responsavelWhatsapp: "", responsavelEmail: "",
+  grauParentesco: "",
   declaraPoderFamiliar: false,
   possuiSegundoResponsavel: false,
   segundoResponsavelNome: "", segundoResponsavelCpf: "", segundoResponsavelRg: "",
   segundoResponsavelNacionalidade: "", segundoResponsavelEstadoCivil: "", segundoResponsavelProfissao: "",
   segundoResponsavelWhatsapp: "", segundoResponsavelEmail: "",
+  responsavelFinanceiroDiferente: false,
+  responsavelFinanceiroNome: "", responsavelFinanceiroCpf: "", responsavelFinanceiroRg: "",
+  responsavelFinanceiroWhatsapp: "", responsavelFinanceiroEmail: "",
   estudanteNome: "", estudanteNascimento: "", estudanteCpf: "", estudanteDocumento: "",
   estudanteNacionalidade: "", estudanteEndereco: "", estudanteCep: "", estudanteEmail: "",
-  matriculadoEscolaRegular: "", nomeEscolaRegular: "",
-  possuiCreditosEquivalentes: false, detalhamentoCreditos: "",
-  nivelIngles: "", interesseEnglishSupport: false, dataInicioPretendida: "",
+  matriculadoEscolaRegular: "", nomeEscolaRegular: "", serieAtual: "",
+  ultimoAnoSerieConcluido: "",
+  possuiHistoricoAcademico: "", origemHistoricoAcademico: "", detalhamentoCreditos: "",
+  modalidadePrograma: "", gradeIngressoPretendido: "", anoLetivoIngresso: "",
+  nivelIngles: "", interesseEnglishSupport: false,
   formaPagamento: "", parcelas: "",
   declaraVeracidade: false, autorizaTratamentoDados: false, autorizaTransferenciaInternacional: false,
   testemunha1Nome: "", testemunha1Cpf: "", testemunha2Nome: "", testemunha2Cpf: "",
@@ -88,6 +109,7 @@ export default function ContratoAmericanSchoolForm() {
   }
 
   const todaCienciaMarcada = cienciaMarcados.every(Boolean);
+  const gradesDisponiveis = form.modalidadePrograma ? GRADES_POR_MODALIDADE[form.modalidadePrograma] ?? [] : [];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -165,6 +187,17 @@ export default function ContratoAmericanSchoolForm() {
           <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18 }}>
             <div className="field"><label>Nome completo</label><input required value={form.responsavelNome} onChange={(e) => set("responsavelNome", e.target.value)} /></div>
             <div className="field"><label>CPF</label><input required value={form.responsavelCpf} onChange={(e) => set("responsavelCpf", e.target.value)} placeholder="000.000.000-00" /></div>
+            <div className="field">
+              <label>Grau de parentesco com o estudante</label>
+              <select value={form.grauParentesco} onChange={(e) => set("grauParentesco", e.target.value)} required>
+                <option value="" disabled>Selecione</option>
+                <option value="pai">Pai</option>
+                <option value="mae">Mãe</option>
+                <option value="tutor">Tutor(a) legal</option>
+                <option value="avo">Avô/Avó</option>
+                <option value="outro">Outro</option>
+              </select>
+            </div>
             <div className="field"><label>RG</label><input value={form.responsavelRg} onChange={(e) => set("responsavelRg", e.target.value)} /></div>
             <div className="field"><label>Nacionalidade</label><input value={form.responsavelNacionalidade} onChange={(e) => set("responsavelNacionalidade", e.target.value)} placeholder="Brasileira" /></div>
             <div className="field"><label>Estado civil</label><input value={form.responsavelEstadoCivil} onChange={(e) => set("responsavelEstadoCivil", e.target.value)} /></div>
@@ -182,7 +215,7 @@ export default function ContratoAmericanSchoolForm() {
             </CheckboxField>
             <div style={{ marginTop: 10 }}>
               <CheckboxField checked={form.possuiSegundoResponsavel} onChange={(v) => set("possuiSegundoResponsavel", v)}>
-                Há um segundo responsável legal pelo estudante (ex.: outro pai/mãe ou tutor).
+                Há um segundo responsável legal pelo estudante que também assinará o contrato (ex.: outro pai/mãe ou tutor).
               </CheckboxField>
             </div>
             {form.possuiSegundoResponsavel && (
@@ -199,7 +232,21 @@ export default function ContratoAmericanSchoolForm() {
             )}
           </div>
 
-          <SectionTitle n={2}>Estudante</SectionTitle>
+          <SectionTitle n={2}>Responsável financeiro</SectionTitle>
+          <CheckboxField checked={form.responsavelFinanceiroDiferente} onChange={(v) => set("responsavelFinanceiroDiferente", v)}>
+            Quem paga pelo programa (responsável financeiro) é uma pessoa diferente do responsável legal informado acima.
+          </CheckboxField>
+          {form.responsavelFinanceiroDiferente && (
+            <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18, marginTop: 10 }}>
+              <div className="field"><label>Nome completo</label><input required value={form.responsavelFinanceiroNome} onChange={(e) => set("responsavelFinanceiroNome", e.target.value)} /></div>
+              <div className="field"><label>CPF</label><input required value={form.responsavelFinanceiroCpf} onChange={(e) => set("responsavelFinanceiroCpf", e.target.value)} placeholder="000.000.000-00" /></div>
+              <div className="field"><label>RG</label><input value={form.responsavelFinanceiroRg} onChange={(e) => set("responsavelFinanceiroRg", e.target.value)} /></div>
+              <div className="field"><label>WhatsApp</label><input value={form.responsavelFinanceiroWhatsapp} onChange={(e) => set("responsavelFinanceiroWhatsapp", e.target.value)} placeholder="(00) 00000-0000" /></div>
+              <div className="field" style={{ gridColumn: "1 / -1" }}><label>E-mail</label><input type="email" value={form.responsavelFinanceiroEmail} onChange={(e) => set("responsavelFinanceiroEmail", e.target.value)} /></div>
+            </div>
+          )}
+
+          <SectionTitle n={3}>Estudante</SectionTitle>
           <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18 }}>
             <div className="field"><label>Nome completo</label><input required value={form.estudanteNome} onChange={(e) => set("estudanteNome", e.target.value)} /></div>
             <div className="field"><label>Data de nascimento</label><input type="date" value={form.estudanteNascimento} onChange={(e) => set("estudanteNascimento", e.target.value)} /></div>
@@ -211,41 +258,96 @@ export default function ContratoAmericanSchoolForm() {
             <div className="field"><label>CEP (se diferente)</label><input value={form.estudanteCep} onChange={(e) => set("estudanteCep", e.target.value)} /></div>
           </div>
 
-          <div style={{ marginTop: 18 }}>
+          <SectionTitle n={4}>Histórico escolar</SectionTitle>
+          <div className="field">
+            <label>O estudante está atualmente matriculado em escola regular no Brasil?</label>
+            <select value={form.matriculadoEscolaRegular} onChange={(e) => set("matriculadoEscolaRegular", e.target.value)} required>
+              <option value="" disabled>Selecione</option>
+              <option value="true">Sim</option>
+              <option value="false">Não</option>
+            </select>
+          </div>
+          {form.matriculadoEscolaRegular === "true" && (
+            <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18, marginTop: 14 }}>
+              <div className="field"><label>Nome da instituição de ensino</label><input value={form.nomeEscolaRegular} onChange={(e) => set("nomeEscolaRegular", e.target.value)} placeholder="Nome da escola" /></div>
+              <div className="field"><label>Série atual</label><input value={form.serieAtual} onChange={(e) => set("serieAtual", e.target.value)} placeholder="Ex.: 9º ano" /></div>
+            </div>
+          )}
+          <div className="field" style={{ marginTop: 14 }}>
+            <label>Último ano/série concluído</label>
+            <input required value={form.ultimoAnoSerieConcluido} onChange={(e) => set("ultimoAnoSerieConcluido", e.target.value)} placeholder="Ex.: 9º ano" />
+          </div>
+
+          <div style={{ marginTop: 22 }}>
             <div className="field">
-              <label>O estudante está atualmente matriculado em escola regular no Brasil?</label>
-              <select value={form.matriculadoEscolaRegular} onChange={(e) => set("matriculadoEscolaRegular", e.target.value)} required>
+              <label>O estudante possui histórico acadêmico anterior que deverá ser analisado para eventual aproveitamento de estudos ou créditos?</label>
+              <select value={form.possuiHistoricoAcademico} onChange={(e) => set("possuiHistoricoAcademico", e.target.value)} required>
                 <option value="" disabled>Selecione</option>
-                <option value="true">Sim</option>
-                <option value="false">Não</option>
+                <option value="sim">Sim</option>
+                <option value="nao">Não</option>
+                <option value="nao_sei">Não sei informar</option>
               </select>
             </div>
-            {form.matriculadoEscolaRegular === "true" && (
-              <div className="field" style={{ marginTop: 14 }}>
-                <label>Nome da escola</label>
-                <input value={form.nomeEscolaRegular} onChange={(e) => set("nomeEscolaRegular", e.target.value)} />
-              </div>
+            {form.possuiHistoricoAcademico === "sim" && (
+              <>
+                <div className="field" style={{ marginTop: 14 }}>
+                  <label>Origem do histórico acadêmico</label>
+                  <select value={form.origemHistoricoAcademico} onChange={(e) => set("origemHistoricoAcademico", e.target.value)}>
+                    <option value="" disabled>Selecione</option>
+                    <option value="escola_regular_br">Escola regular brasileira</option>
+                    <option value="escola_americana_internacional">Escola americana ou internacional</option>
+                    <option value="homeschooling">Homeschooling</option>
+                    <option value="outra">Outra instituição</option>
+                  </select>
+                </div>
+                <div className="field" style={{ marginTop: 14 }}>
+                  <label>Conte um pouco sobre esse histórico</label>
+                  <textarea
+                    rows={3}
+                    value={form.detalhamentoCreditos}
+                    onChange={(e) => set("detalhamentoCreditos", e.target.value)}
+                    placeholder="Instituição/currículo cursado, período, disciplinas já concluídas, se há comprovante disponível..."
+                  />
+                </div>
+              </>
             )}
           </div>
 
-          <SectionTitle n={3}>Histórico escolar e convalidação</SectionTitle>
-          <CheckboxField checked={form.possuiCreditosEquivalentes} onChange={(v) => set("possuiCreditosEquivalentes", v)}>
-            O estudante já possui créditos ou histórico escolar equivalente de outra instituição (ex.: homeschooling, outra escola parceira) que podem ser aproveitados no programa.
-          </CheckboxField>
-          {form.possuiCreditosEquivalentes && (
-            <div className="field" style={{ marginTop: 10 }}>
-              <label>Conte um pouco sobre esse histórico</label>
-              <textarea
-                rows={3}
-                value={form.detalhamentoCreditos}
-                onChange={(e) => set("detalhamentoCreditos", e.target.value)}
-                placeholder="Instituição/currículo cursado, período, disciplinas já concluídas, se há comprovante disponível..."
-              />
+          <SectionTitle n={5}>Programa</SectionTitle>
+          <div className="field">
+            <label>Modalidade do programa contratado</label>
+            <select
+              value={form.modalidadePrograma}
+              onChange={(e) => { set("modalidadePrograma", e.target.value); set("gradeIngressoPretendido", ""); }}
+              required
+            >
+              <option value="" disabled>Selecione</option>
+              <option value="elementary">American Elementary School — Grades 1–5</option>
+              <option value="middle">American Middle School — Grades 6–8</option>
+              <option value="high">American High School — Grades 9–12</option>
+            </select>
+          </div>
+          <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18, marginTop: 14 }}>
+            <div className="field">
+              <label>Grade de ingresso pretendido</label>
+              <select value={form.gradeIngressoPretendido} onChange={(e) => set("gradeIngressoPretendido", e.target.value)} required disabled={!form.modalidadePrograma}>
+                <option value="" disabled>Selecione</option>
+                {gradesDisponiveis.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
             </div>
-          )}
+            <div className="field">
+              <label>Ano letivo de ingresso</label>
+              <select value={form.anoLetivoIngresso} onChange={(e) => set("anoLetivoIngresso", e.target.value)}>
+                <option value="">Selecione</option>
+                {ANOS_LETIVOS.map((ano) => <option key={ano} value={ano}>{ano}</option>)}
+              </select>
+            </div>
+          </div>
+          <p style={{ margin: "10px 0 0", fontSize: 12.5, color: "var(--ink-soft)" }}>
+            O placement definitivo estará sujeito à análise acadêmica da Promise American School.
+          </p>
 
-          <SectionTitle n={4}>Programa</SectionTitle>
-          <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18 }}>
+          <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18, marginTop: 22 }}>
             <div className="field">
               <label>Nível de inglês do estudante</label>
               <select value={form.nivelIngles} onChange={(e) => set("nivelIngles", e.target.value)}>
@@ -257,10 +359,6 @@ export default function ContratoAmericanSchoolForm() {
                 <option value="C1">C1</option>
                 <option value="C2">C2</option>
               </select>
-            </div>
-            <div className="field">
-              <label>Data de início pretendida</label>
-              <input type="date" value={form.dataInicioPretendida} onChange={(e) => set("dataInicioPretendida", e.target.value)} />
             </div>
             <div className="field">
               <label>Forma de pagamento</label>
@@ -289,7 +387,7 @@ export default function ContratoAmericanSchoolForm() {
             </CheckboxField>
           </div>
 
-          <SectionTitle n={5}>Testemunhas (para a assinatura do contrato)</SectionTitle>
+          <SectionTitle n={6}>Testemunhas (para a assinatura do contrato)</SectionTitle>
           <div className="grid-mobile-1" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 18 }}>
             <div className="field"><label>Testemunha 1 — Nome completo</label><input value={form.testemunha1Nome} onChange={(e) => set("testemunha1Nome", e.target.value)} /></div>
             <div className="field"><label>Testemunha 1 — CPF</label><input value={form.testemunha1Cpf} onChange={(e) => set("testemunha1Cpf", e.target.value)} /></div>
@@ -297,7 +395,7 @@ export default function ContratoAmericanSchoolForm() {
             <div className="field"><label>Testemunha 2 — CPF</label><input value={form.testemunha2Cpf} onChange={(e) => set("testemunha2Cpf", e.target.value)} /></div>
           </div>
 
-          <SectionTitle n={6}>Declarações e consentimentos</SectionTitle>
+          <SectionTitle n={7}>Declarações e consentimentos</SectionTitle>
           <CheckboxField checked={form.declaraVeracidade} onChange={(v) => set("declaraVeracidade", v)} required>
             Declaro que todas as informações e documentos que vou apresentar são verdadeiros, completos e atualizados.
           </CheckboxField>
@@ -308,7 +406,7 @@ export default function ContratoAmericanSchoolForm() {
             Autorizo, especificamente, o compartilhamento e a transferência internacional dos dados necessários do estudante com a American Education International, LLC (EUA), instituição parceira responsável pelo programa acadêmico.
           </CheckboxField>
 
-          <SectionTitle n={7}>Ciência e aceitação</SectionTitle>
+          <SectionTitle n={8}>Ciência e aceitação</SectionTitle>
           <p style={{ margin: "0 0 10px", fontSize: 13, color: "var(--ink-soft)" }}>Confirme que você entendeu cada um dos pontos abaixo:</p>
           {CIENCIA_ITENS.map((item, i) => (
             <CheckboxField
