@@ -1,7 +1,7 @@
 import ContratoAmericanSchoolForm from "@/components/ContratoAmericanSchoolForm";
 
 export const metadata = {
-  title: "Formulário de Contrato — American High School | Promise English",
+  title: "Formulário de Contrato — American School | Promise English",
   robots: { index: false, follow: false },
 };
 

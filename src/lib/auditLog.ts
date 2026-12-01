@@ -18,7 +18,7 @@ export const ACTION_LABELS: Record<string, string> = {
   lead_editado: "Dados de um lead foram editados",
   lead_excluido: "Lead movido para a lixeira",
   lead_restaurado: "Lead restaurado da lixeira",
-  contrato_ahs_recebido: "Novo formulário de contrato (American High School) recebido",
+  contrato_ahs_recebido: "Novo formulário de contrato (American School) recebido",
   contrato_ahs_status_alterado: "Status de um formulário de contrato foi alterado",
   contrato_ahs_excluido: "Formulário de contrato movido para a lixeira",
   contrato_ahs_restaurado: "Formulário de contrato restaurado da lixeira",

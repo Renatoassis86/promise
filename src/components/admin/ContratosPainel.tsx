@@ -24,6 +24,13 @@ export interface ContratoAHS {
 
   declara_poder_familiar: boolean;
   segundo_responsavel_nome: string | null;
+  segundo_responsavel_cpf: string | null;
+  segundo_responsavel_rg: string | null;
+  segundo_responsavel_nacionalidade: string | null;
+  segundo_responsavel_estado_civil: string | null;
+  segundo_responsavel_profissao: string | null;
+  segundo_responsavel_whatsapp: string | null;
+  segundo_responsavel_email: string | null;
 
   estudante_nome: string;
   estudante_nascimento: string | null;
@@ -210,7 +217,14 @@ function ContratoCard({
             <Campo label="Cidade/UF" valor={r.responsavel_cidade_uf} />
             <Campo label="CEP" valor={r.responsavel_cep} />
             <Campo label="Declara poder familiar" valor={r.declara_poder_familiar ? "Sim" : "Não"} />
-            <Campo label="Segundo responsável" valor={r.segundo_responsavel_nome} />
+            <Campo label="Segundo responsável — nome" valor={r.segundo_responsavel_nome} />
+            <Campo label="Segundo responsável — CPF" valor={r.segundo_responsavel_cpf} />
+            <Campo label="Segundo responsável — RG" valor={r.segundo_responsavel_rg} />
+            <Campo label="Segundo responsável — nacionalidade" valor={r.segundo_responsavel_nacionalidade} />
+            <Campo label="Segundo responsável — estado civil" valor={r.segundo_responsavel_estado_civil} />
+            <Campo label="Segundo responsável — profissão" valor={r.segundo_responsavel_profissao} />
+            <Campo label="Segundo responsável — WhatsApp" valor={r.segundo_responsavel_whatsapp} />
+            <Campo label="Segundo responsável — e-mail" valor={r.segundo_responsavel_email} />
           </GrupoDetalhe>
 
           <GrupoDetalhe titulo="Estudante">
@@ -234,7 +248,14 @@ function ContratoCard({
             <Campo label="Nível de inglês" valor={r.nivel_ingles} />
             <Campo label="Interesse no English Support" valor={r.interesse_english_support ? "Sim" : "Não"} />
             <Campo label="Início pretendido" valor={formatData(r.data_inicio_pretendida)} />
-            <Campo label="Forma de pagamento" valor={r.forma_pagamento === "a_vista" ? "À vista" : r.forma_pagamento === "parcelado" ? "Parcelado" : r.forma_pagamento} />
+            <Campo
+              label="Forma de pagamento"
+              valor={
+                r.forma_pagamento === "boleto" ? "Boleto" :
+                r.forma_pagamento === "cartao_credito" ? "Cartão de crédito" :
+                r.forma_pagamento === "pix" ? "Pix à vista" : r.forma_pagamento
+              }
+            />
             <Campo label="Parcelas" valor={r.parcelas ? `${r.parcelas}x` : null} />
           </GrupoDetalhe>
 
@@ -269,7 +290,7 @@ const LINK_FORMULARIO = "https://promiseenglish.com/contrato-american-school";
 
 const MENSAGEM_CLIENTE = `Olá! Aqui é da equipe Promise English.
 
-Para darmos continuidade à sua matrícula no programa de American High School, precisamos que você preencha um formulário rápido (leva cerca de 10 minutos) com os dados do responsável legal, do estudante e algumas declarações necessárias.
+Para darmos continuidade à sua matrícula no programa de American School, precisamos que você preencha um formulário rápido (leva cerca de 10 minutos) com os dados do responsável legal, do estudante e algumas declarações necessárias.
 
 Assim que você enviar, vamos usar essas informações para preparar o seu contrato. Nossa equipe entra em contato por aqui mesmo ou pelo e-mail informado para os próximos passos.
 
@@ -380,7 +401,7 @@ export default function ContratosPainel({ respostasIniciais }: { respostasInicia
   return (
     <div>
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 20, fontWeight: 800, color: "var(--ink)", margin: "0 0 6px" }}>Contratos — American High School</h1>
+        <h1 style={{ fontSize: 20, fontWeight: 800, color: "var(--ink)", margin: "0 0 6px" }}>Contratos — American School</h1>
         <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink-soft)", maxWidth: 640 }}>
           Respostas do formulário enviado ao cliente para coletar as variáveis necessárias para redigir o contrato.
           Clique na seta de cada cartão para ver todos os dados preenchidos.

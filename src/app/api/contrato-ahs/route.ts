@@ -70,6 +70,13 @@ export async function POST(req: Request) {
 
       declara_poder_familiar: bool(body.declaraPoderFamiliar),
       segundo_responsavel_nome: textoOuNull(body.segundoResponsavelNome),
+      segundo_responsavel_cpf: textoOuNull(body.segundoResponsavelCpf),
+      segundo_responsavel_rg: textoOuNull(body.segundoResponsavelRg),
+      segundo_responsavel_nacionalidade: textoOuNull(body.segundoResponsavelNacionalidade),
+      segundo_responsavel_estado_civil: textoOuNull(body.segundoResponsavelEstadoCivil),
+      segundo_responsavel_profissao: textoOuNull(body.segundoResponsavelProfissao),
+      segundo_responsavel_whatsapp: textoOuNull(body.segundoResponsavelWhatsapp),
+      segundo_responsavel_email: textoOuNull(body.segundoResponsavelEmail),
 
       estudante_nome: estudanteNome,
       estudante_nascimento: dataOuNull(body.estudanteNascimento),

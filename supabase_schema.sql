@@ -195,6 +195,13 @@ CREATE TABLE IF NOT EXISTS public.contrato_american_school (
     -- Capacidade / segundo responsavel (Cláusula 9 do diagnostico)
     declara_poder_familiar BOOLEAN DEFAULT FALSE NOT NULL,
     segundo_responsavel_nome VARCHAR(255),
+    segundo_responsavel_cpf VARCHAR(20),
+    segundo_responsavel_rg VARCHAR(30),
+    segundo_responsavel_nacionalidade VARCHAR(100),
+    segundo_responsavel_estado_civil VARCHAR(50),
+    segundo_responsavel_profissao VARCHAR(150),
+    segundo_responsavel_whatsapp VARCHAR(30),
+    segundo_responsavel_email VARCHAR(255),
 
     -- Estudante
     estudante_nome VARCHAR(255) NOT NULL,
@@ -253,6 +260,16 @@ DROP POLICY IF EXISTS "Admin apaga respostas do contrato AHS" ON public.contrato
 CREATE POLICY "Admin apaga respostas do contrato AHS" ON public.contrato_american_school
   FOR DELETE TO authenticated
   USING ((auth.jwt() ->> 'email') IN ('calebe@promiseenglish.com', 'renato.consultoria@cidadeviva.org'));
+
+-- Migracao: qualificacao completa do segundo responsavel (antes so tinha o nome).
+-- Idempotente -- roda sem erro mesmo se a tabela ja existir com essas colunas.
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_cpf VARCHAR(20);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_rg VARCHAR(30);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_nacionalidade VARCHAR(100);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_estado_civil VARCHAR(50);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_profissao VARCHAR(150);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_whatsapp VARCHAR(30);
+ALTER TABLE public.contrato_american_school ADD COLUMN IF NOT EXISTS segundo_responsavel_email VARCHAR(255);
 
 -- ==============================================================================
 -- TABELA 3: RESPOSTAS DO PLANO DE NEGOCIO (modulo /admin, questionario por abas)
