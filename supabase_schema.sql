@@ -167,6 +167,94 @@ BEGIN
 END $$;
 
 -- ==============================================================================
+-- TABELA: RESPOSTAS DO FORMULARIO DE CONTRATO (American High School)
+-- Formulario publico enviado ao cliente, sem login, so pra preencher as
+-- variaveis necessarias pra redigir o contrato definitivo. Insercao e sempre
+-- via service_role (rota /api/contrato-ahs), nunca com a anon key direto do
+-- navegador -- por isso nao ha policy de INSERT para "anon"/"authenticated".
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.contrato_american_school (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    deleted_at TIMESTAMP WITH TIME ZONE,
+    status VARCHAR(30) DEFAULT 'novo' NOT NULL, -- novo | em_analise | contrato_gerado | concluido
+
+    -- Responsavel legal / CONTRATANTE
+    responsavel_nome VARCHAR(255) NOT NULL,
+    responsavel_cpf VARCHAR(20) NOT NULL,
+    responsavel_rg VARCHAR(30),
+    responsavel_nacionalidade VARCHAR(100),
+    responsavel_estado_civil VARCHAR(50),
+    responsavel_profissao VARCHAR(150),
+    responsavel_endereco VARCHAR(255),
+    responsavel_cidade_uf VARCHAR(150),
+    responsavel_cep VARCHAR(12),
+    responsavel_whatsapp VARCHAR(30) NOT NULL,
+    responsavel_email VARCHAR(255) NOT NULL,
+
+    -- Capacidade / segundo responsavel (Cláusula 9 do diagnostico)
+    declara_poder_familiar BOOLEAN DEFAULT FALSE NOT NULL,
+    segundo_responsavel_nome VARCHAR(255),
+
+    -- Estudante
+    estudante_nome VARCHAR(255) NOT NULL,
+    estudante_nascimento DATE,
+    estudante_cpf VARCHAR(20),
+    estudante_documento VARCHAR(30),
+    estudante_nacionalidade VARCHAR(100),
+    estudante_endereco VARCHAR(255),
+    estudante_cep VARCHAR(12),
+    estudante_email VARCHAR(255),
+
+    -- Escola regular atual (alerta ECA/LDB, Cláusula 18 do diagnostico)
+    matriculado_escola_regular BOOLEAN,
+    nome_escola_regular VARCHAR(255),
+
+    -- Trilha do programa / convalidacao (Cláusula 1 e 11 do diagnostico)
+    possui_creditos_equivalentes BOOLEAN DEFAULT FALSE NOT NULL,
+    detalhamento_creditos TEXT,
+
+    -- Programa
+    nivel_ingles VARCHAR(150),
+    interesse_english_support BOOLEAN DEFAULT FALSE NOT NULL,
+    data_inicio_pretendida DATE,
+    forma_pagamento VARCHAR(30), -- a_vista | parcelado
+    parcelas SMALLINT,
+
+    -- Declaracoes e consentimentos
+    declara_veracidade BOOLEAN DEFAULT FALSE NOT NULL,
+    autoriza_tratamento_dados BOOLEAN DEFAULT FALSE NOT NULL,
+    autoriza_transferencia_internacional BOOLEAN DEFAULT FALSE NOT NULL,
+    ciencia_itens JSONB,
+
+    -- Testemunhas
+    testemunha1_nome VARCHAR(255),
+    testemunha1_cpf VARCHAR(20),
+    testemunha2_nome VARCHAR(255),
+    testemunha2_cpf VARCHAR(20)
+);
+
+CREATE INDEX IF NOT EXISTS idx_contrato_ahs_created_at ON public.contrato_american_school (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_contrato_ahs_deleted_at ON public.contrato_american_school (deleted_at);
+
+ALTER TABLE public.contrato_american_school ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Admin le respostas do contrato AHS" ON public.contrato_american_school;
+CREATE POLICY "Admin le respostas do contrato AHS" ON public.contrato_american_school
+  FOR SELECT TO authenticated
+  USING ((auth.jwt() ->> 'email') IN ('calebe@promiseenglish.com', 'renato.consultoria@cidadeviva.org'));
+
+DROP POLICY IF EXISTS "Admin atualiza respostas do contrato AHS" ON public.contrato_american_school;
+CREATE POLICY "Admin atualiza respostas do contrato AHS" ON public.contrato_american_school
+  FOR UPDATE TO authenticated
+  USING ((auth.jwt() ->> 'email') IN ('calebe@promiseenglish.com', 'renato.consultoria@cidadeviva.org'));
+
+DROP POLICY IF EXISTS "Admin apaga respostas do contrato AHS" ON public.contrato_american_school;
+CREATE POLICY "Admin apaga respostas do contrato AHS" ON public.contrato_american_school
+  FOR DELETE TO authenticated
+  USING ((auth.jwt() ->> 'email') IN ('calebe@promiseenglish.com', 'renato.consultoria@cidadeviva.org'));
+
+-- ==============================================================================
 -- TABELA 3: RESPOSTAS DO PLANO DE NEGOCIO (modulo /admin, questionario por abas)
 -- ==============================================================================
 CREATE TABLE IF NOT EXISTS public.plano_negocio_respostas (

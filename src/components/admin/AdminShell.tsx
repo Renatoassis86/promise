@@ -8,6 +8,7 @@ import { isGovernanceEmail } from "@/lib/adminAuth";
 
 const NAV_ITEMS = [
   { href: "/admin/leads", label: "Leads e Contatos" },
+  { href: "/admin/contratos", label: "Contratos — American School" },
   { href: "/admin/plano-de-negocio", label: "Plano de Negócio" },
   { href: "/admin/apresentacao", label: "Apresentação Plano de Negócio" },
   { href: "/admin/financas", label: "Finanças e Crescimento" },

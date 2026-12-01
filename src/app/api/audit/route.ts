@@ -5,7 +5,10 @@ import { isAdminEmail } from "@/lib/adminAuth";
 import { registrarEventoServidor } from "@/lib/auditLogServer";
 
 // Acoes que exigem sessao admin valida no cookie (vindas do painel ja logado).
-const ACOES_COM_SESSAO = new Set(["status_alterado", "lead_editado", "lead_excluido", "lead_restaurado"]);
+const ACOES_COM_SESSAO = new Set([
+  "status_alterado", "lead_editado", "lead_excluido", "lead_restaurado",
+  "contrato_ahs_status_alterado", "contrato_ahs_excluido", "contrato_ahs_restaurado",
+]);
 
 export async function POST(req: Request) {
   try {
