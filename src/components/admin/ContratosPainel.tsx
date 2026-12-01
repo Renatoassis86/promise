@@ -265,6 +265,72 @@ function ContratoCard({
   );
 }
 
+const LINK_FORMULARIO = "https://promiseenglish.com/contrato-american-school";
+
+const MENSAGEM_CLIENTE = `Olá! Aqui é da equipe Promise English.
+
+Para darmos continuidade à sua matrícula no programa de American High School, precisamos que você preencha um formulário rápido (leva cerca de 10 minutos) com os dados do responsável legal, do estudante e algumas declarações necessárias.
+
+Assim que você enviar, vamos usar essas informações para preparar o seu contrato. Nossa equipe entra em contato por aqui mesmo ou pelo e-mail informado para os próximos passos.
+
+Preencha pelo link abaixo:
+${LINK_FORMULARIO}
+
+Qualquer dúvida durante o preenchimento, é só chamar.`;
+
+function CopyButton({ texto, label }: { texto: string; label: string }) {
+  const [copiado, setCopiado] = useState(false);
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      window.prompt("Copie manualmente (Ctrl+C):", texto);
+    }
+  }
+
+  return (
+    <button
+      onClick={copiar}
+      style={{
+        fontSize: 12.5,
+        fontWeight: 700,
+        padding: "8px 16px",
+        borderRadius: 999,
+        border: `1px solid ${copiado ? "var(--blue)" : "var(--line)"}`,
+        background: copiado ? "var(--blue)" : "#fff",
+        color: copiado ? "#fff" : "var(--ink-soft)",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {copiado ? "Copiado!" : label}
+    </button>
+  );
+}
+
+function MensagemParaCliente() {
+  return (
+    <div className="admin-card" style={{ padding: 20, marginBottom: 24, borderLeft: "4px solid var(--blue)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12, flexWrap: "wrap" }}>
+        <div>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: "var(--ink)" }}>Mensagem para enviar ao cliente</div>
+          <div style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 2 }}>Copie e cole no WhatsApp ou e-mail — já explica o processo e traz o link do formulário.</div>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <CopyButton texto={LINK_FORMULARIO} label="Copiar só o link" />
+          <CopyButton texto={MENSAGEM_CLIENTE} label="Copiar mensagem completa" />
+        </div>
+      </div>
+      <div style={{ background: "var(--tint)", borderRadius: 10, padding: "14px 16px", fontSize: 13.5, color: "var(--ink)", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>
+        {MENSAGEM_CLIENTE}
+      </div>
+    </div>
+  );
+}
+
 export default function ContratosPainel({ respostasIniciais }: { respostasIniciais: ContratoAHS[] }) {
   const [respostas, setRespostas] = useState(respostasIniciais);
   const [aba, setAba] = useState<"ativos" | "lixeira">("ativos");
@@ -320,6 +386,8 @@ export default function ContratosPainel({ respostasIniciais }: { respostasInicia
           Clique na seta de cada cartão para ver todos os dados preenchidos.
         </p>
       </div>
+
+      <MensagemParaCliente />
 
       {aba === "ativos" && (
         <div className="admin-stats-row" style={{ marginBottom: 24 }}>
